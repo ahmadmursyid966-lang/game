@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Hitung Cepat</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f0f8ff; /* Biru muda */
+            text-align: center;
+            padding: 20px;
+        }
+        h1 {
+            color: #ff6347; /* Merah tomat */
+            font-size: 2em;
+        }
+        #game-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        #timer {
+            font-size: 1.5em;
+            color: #ff4500; /* Oranye merah */
+            margin: 10px;
+        }
+        #question {
+            font-size: 2em;
+            margin: 20px;
+            color: #32cd32; /* Hijau */
+        }
+        .option {
+            display: inline-block;
+            font-size: 1.5em;
+            padding: 15px;
+            margin: 10px;
+            background-color: #ffa500; /* Oranye */
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .option:hover {
+            background-color: #ff8c00;
+        }
+        #score {
+            font-size: 1.5em;
+            color: #ff6347;
+            margin: 20px;
+        }
+        #level {
+            font-size: 1.5em;
+            color: #0000ff; /* Biru */
+            margin: 20px;
+        }
+        #feedback {
+            font-size: 1.2em;
+            margin: 10px;
+        }
+        button {
+            font-size: 1.2em;
+            padding: 10px 20px;
+            background-color: #32cd32;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        button:hover {
+            background-color: #228b22;
+        }
+    </style>
+</head>
+<body>
+    <h1>Game Hitung Cepat</h1>
+    <div id="game-container">
+        <p>Jawab soal matematika dengan klik jawaban yang benar sebelum waktu habis!</p>
+        <div id="timer">Waktu: 10</div>
+        <div id="question">Soal akan muncul di sini</div>
+        <div id="options"></div>
+        <p id="feedback"></p>
+        <p id="score">Skor: 0</p>
+        <p id="level">Level: 1</p>
+        <button onclick="nextQuestion()">Soal Berikutnya</button>
+    </div>
+
+    <!-- Audio elements (ganti src dengan file MP3 lokal jika perlu) -->
+    <audio id="bg-music" loop>
+        <source src="https://pixabay.com/music/search/genre/upbeat/" type="audio/wav"> <!-- Placeholder musik latar, ganti dengan lagu anak-anak -->
+    </audio>
+    <audio id="correct-sound">
+        <source src="https://www.soundjay.com/button/sounds/beep-07.wav" type="audio/wav"> <!-- Efek benar -->
+    </audio>
+    <audio id="wrong-sound">
+        <source src="https://www.soundjay.com/button/sounds/beep-29.wav" type="audio/wav"> <!-- Efek salah -->
+    </audio>
+
+    <script>
+        let score = 0;
+        let level = 1;
+        let correctAnswers = 0; // Jumlah jawaban benar dalam level
+        let currentQuestion = {};
+        let timerInterval;
+        let timeLeft = 10;
+
+        // Fungsi untuk generate soal berdasarkan level
+        function generateQuestion() {
+            let num1, num2, answer;
+            if (level === 1) {
+                num1 = Math.floor(Math.random() * 10) + 1; // 1-10
+                num2 = Math.floor(Math.random() * 10) + 1;
+            } else if (level === 2) {
+                num1 = Math.floor(Math.random() * 20) + 1; // 1-20
+                num2 = Math.floor(Math.random() * 20) + 1;
+            } else {
+                num1 = Math.floor(Math.random() * 50) + 1; // 1-50
+                num2 = Math.floor(Math.random() * 50) + 1;
+            }
+            answer = num1 + num2;
+            currentQuestion = { num1, num2, answer };
+            return `${num1} + ${num2} = ?`;
+        }
+
+        // Fungsi untuk tampilkan opsi jawaban
+        function displayOptions() {
+            const optionsDiv = document.getElementById('options');
+            optionsDiv.innerHTML = '';
+            const correct = currentQuestion.answer;
+            const options = [correct];
+            while (options.length < 4) {
+                const wrong = correct + Math.floor(Math.random() * 10) - 5; // Jawaban salah dekat benar
+                if (wrong > 0 && !options.includes(wrong)) {
+                    options.push(wrong);
+                }
+            }
+            options.sort(() => Math.random() - 0.5); // Acak urutan
+            options.forEach(opt => {
+                const button = document.createElement('button');
+                button.className = 'option';
+                button.textContent = opt;
+                button.onclick = () => checkAnswer(opt);
+                optionsDiv.appendChild(button);
+            });
+        }
+
+        // Fungsi start timer
+        function startTimer() {
+            timeLeft = 20;
+            document.getElementById('timer').textContent = `Waktu: ${timeLeft}`;
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').textContent = `Waktu: ${timeLeft}`;
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    checkAnswer(null); // Waktu habis, anggap salah
+                }
+            }, 1000);
+        }
+
+        // Fungsi cek jawaban
+        function checkAnswer(selected) {
+            clearInterval(timerInterval); // Stop timer
+            if (selected === currentQuestion.answer) {
+                score += 10;
+                correctAnswers++;
+                document.getElementById('score').textContent = `Skor: ${score}`;
+                document.getElementById('feedback').textContent = 'Benar! Hebat!';
+                document.getElementById('feedback').style.color = 'green';
+                document.getElementById('correct-sound').play(); // Mainkan efek benar
+                if (correctAnswers >= 5) { // Naik level setelah 5 benar
+                    level++;
+                    if (level > 3) {
+                        document.getElementById('feedback').textContent = 'Selamat! Kamu menyelesaikan semua level!';
+                        return;
+                    }
+                    document.getElementById('level').textContent = `Level: ${level}`;
+                    correctAnswers = 0;
+                }
+            } else {
+                document.getElementById('feedback').textContent = 'Salah, coba lagi!';
+                document.getElementById('feedback').style.color = 'red';
+                document.getElementById('wrong-sound').play(); // Mainkan efek salah
+            }
+            setTimeout(nextQuestion, 2000); // Tunggu 2 detik sebelum soal baru
+        }
+
+        // Fungsi soal berikutnya
+        function nextQuestion() {
+            document.getElementById('question').textContent = generateQuestion();
+            displayOptions();
+            document.getElementById('feedback').textContent = '';
+            startTimer(); // Mulai timer baru
+        }
+
+        // Mulai game
+        window.onload = () => {
+            document.getElementById('bg-music').play(); // Mainkan musik latar
+            nextQuestion();
+        };
+    </script>
+</body>
+</html>
